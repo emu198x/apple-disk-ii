@@ -66,6 +66,28 @@ fn soft_switches_drive_both_mechanisms_and_peeks_never_clock() {
     assert!(c.disk(2).is_none());
 }
 #[test]
+fn selecting_a_drive_with_the_motor_off_does_not_seek() {
+    let mut c = card();
+    c.insert(1, disk(0xff, true)).expect("drive");
+    // Phase 1 energised: a seek now would pull the head off track 0.
+    c.select(3, None);
+    c.select(11, None);
+    assert_eq!(c.status().selected_drive, 1);
+    assert!(!c.status().motor_on);
+    assert_eq!(
+        c.status().quarter_tracks[1],
+        0,
+        "stopped motor does not seek"
+    );
+    c.select(9, None);
+    assert_ne!(
+        c.status().quarter_tracks[1],
+        0,
+        "motor on seeks the selected drive"
+    );
+    assert_eq!(c.status().quarter_tracks[0], 0, "drive 1 was selected");
+}
+#[test]
 fn delayed_motor_off_is_one_second_and_repeated_off_does_not_extend_it() {
     let mut c = card();
     c.select(9, None);
